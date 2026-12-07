@@ -398,11 +398,15 @@ export async function resolveReachable(servers: PlexServer[], token: string, req
   return null;
 }
 
+// A large library on a slow or relayed server needs room to answer: every read
+// now gets up to ten minutes before it is given up on.
+const PLEX_READ_TIMEOUT_MS = 10 * 60 * 1000;
+
 async function plexJson(baseUrl: string, token: string, path: string) {
   const sep = path.includes('?') ? '&' : '?';
   const res = await safeFetch(
     `${normalizeBaseUrl(baseUrl)}${path}${sep}X-Plex-Token=${encodeURIComponent(token)}`,
-    { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(120000) }
+    { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(PLEX_READ_TIMEOUT_MS) }
   );
 
   if (res.status === 401) throw plexError('Plex rejected that token. Check the token value.', 400);
