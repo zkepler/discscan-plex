@@ -377,7 +377,7 @@ export default function Collection() {
       </div>
 
       {busy ? (
-        <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+        <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7">
           {Array.from({ length: 12 }).map((_, index) => (
             <Skeleton key={index} className="aspect-[2/3] w-full rounded-lg" />
           ))}
@@ -403,7 +403,7 @@ export default function Collection() {
         </div>
       ) : (
         <>
-          <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+          <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7">
             {filtered.slice(0, visible).map((card) =>
               card.type === 'disc' ? (
                 <DiscCard
