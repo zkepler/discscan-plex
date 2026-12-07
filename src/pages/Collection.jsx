@@ -280,10 +280,7 @@ export default function Collection() {
 
   const busy = loading || plex.loading;
 
-  const showMore = async () => {
-    if (plex.hasMore) await plex.loadMore();
-    setVisible((count) => count + PAGE_SIZE);
-  };
+  const showMore = () => setVisible((count) => count + PAGE_SIZE);
 
   return (
     <div>
@@ -423,10 +420,10 @@ export default function Collection() {
               )
             )}
           </div>
-          {plex.hasMore || filtered.length > visible ? (
+          {filtered.length > visible ? (
             <div className="mt-8 text-center">
-              <Button variant="outline" onClick={showMore} disabled={plex.more}>
-                {plex.more ? 'Loading…' : 'Show more'}
+              <Button variant="outline" onClick={showMore}>
+                Show more
               </Button>
             </div>
           ) : null}
