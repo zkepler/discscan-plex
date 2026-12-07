@@ -4,7 +4,7 @@ import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Download, ScanLine, Search } from 'lucide-react';
+import { Download, ScanLine, Search, Upload } from 'lucide-react';
 import StatsRow from '@/components/collection/StatsRow';
 import DiscCard from '@/components/collection/DiscCard';
 import DiscDialog from '@/components/collection/DiscDialog';
@@ -14,6 +14,7 @@ import ShareDialog from '@/components/collection/ShareDialog';
 import FixTitlesButton from '@/components/collection/FixTitlesButton';
 import PullPostersButton from '@/components/collection/PullPostersButton';
 import PullMetadataButton from '@/components/collection/PullMetadataButton';
+import ImportCsvDialog from '@/components/collection/ImportCsvDialog';
 import PullIndicator from '@/components/PullIndicator';
 import { usePullToRefresh } from '@/hooks/usePullToRefresh';
 import { loadConfig } from '@/lib/appSettings';
@@ -47,6 +48,7 @@ export default function Collection() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [visible, setVisible] = useState(PAGE_SIZE);
   const [sharing, setSharing] = useState(false);
+  const [importing, setImporting] = useState(false);
   const [addingFormats, setAddingFormats] = useState(null);
   const [showAnchor, setShowAnchor] = useState(null);
   const navigate = useNavigate();
@@ -240,6 +242,10 @@ export default function Collection() {
             onDone={refresh}
             disabled={loading || discs.length === 0}
           />
+          <Button variant="outline" onClick={() => setImporting(true)} disabled={loading}>
+            <Upload className="mr-2 h-4 w-4" />
+            Import CSV
+          </Button>
           <Button
             variant="outline"
             onClick={() => setSharing(true)}
@@ -375,6 +381,8 @@ export default function Collection() {
       ) : null}
 
       <ShareDialog open={sharing} onOpenChange={setSharing} discs={discs} />
+
+      <ImportCsvDialog open={importing} onOpenChange={setImporting} onDone={refresh} />
     </div>
   );
 }
