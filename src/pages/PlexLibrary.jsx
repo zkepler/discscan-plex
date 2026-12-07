@@ -17,7 +17,7 @@ import { loadConfig } from '@/lib/appSettings';
 import { syncPlexLibrary } from '@/lib/plexSync';
 import { escapeRegex } from '@/lib/matching';
 import { listAllPlexMovies } from '@/lib/plexStore';
-import { subscribeSync } from '@/lib/syncEvents';
+import { runSync, subscribeSync } from '@/lib/syncEvents';
 import { clearSyncProgress, reportSyncProgress } from '@/lib/syncProgress';
 import { downloadPlexLibraryWorkbook } from '@/lib/xlsxExport';
 import { useTabReselect } from '@/lib/tabReset';
@@ -158,7 +158,8 @@ export default function PlexLibrary() {
         title: `${labelFor(scope)} synced`,
         description: `${result.total} titles · ${result.matched} discs matched`,
       });
-      await load();
+      // Newly synced titles land on every screen, including the Collection.
+      await runSync();
     } catch (error) {
       toast({ variant: 'destructive', title: 'Sync failed', description: error.message });
     } finally {

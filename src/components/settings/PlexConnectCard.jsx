@@ -7,6 +7,7 @@ import ConnectStatus from '@/components/settings/ConnectStatus';
 import { loadConfig, saveConfig } from '@/lib/appSettings';
 import { findReachableServer, normalizeBaseUrl } from '@/lib/plex';
 import { syncPlexLibrary } from '@/lib/plexSync';
+import { runSync } from '@/lib/syncEvents';
 import { Loader2, Sparkles } from 'lucide-react';
 
 export default function PlexConnectCard() {
@@ -67,6 +68,8 @@ export default function PlexConnectCard() {
       });
       toast({ title: 'Plex connected', description: `${result.total} titles pulled into the catalogue.` });
       setConfig(await loadConfig());
+      // The imported titles land on every screen, including the Collection.
+      await runSync();
     } catch (error) {
       setStatus({
         ok: false,
