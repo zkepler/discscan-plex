@@ -59,9 +59,7 @@ export default function PlexConnectCard() {
       const payload = { plex_url: target, plex_token: trimmedToken };
       setConfig(await saveConfig(payload));
       setProgress('Pulling titles from Plex…');
-      const result = await syncPlexLibrary(payload, (count, section) =>
-        setProgress(`${section} · ${count.toLocaleString()} titles`)
-      );
+      const result = await syncPlexLibrary(payload, (next) => setProgress(next.label));
 
       setStatus({
         ok: true,

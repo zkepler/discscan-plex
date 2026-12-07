@@ -42,6 +42,12 @@ export async function syncPlexLibrary(config, onProgress, kinds = null) {
 
   for (let i = 0; i < updates.length; i += CHUNK) {
     await writeWithRetry(() => base44.entities.Disc.bulkUpdate(updates.slice(i, i + CHUNK)));
+    onProgress?.({
+      label: 'Linking your discs to Plex',
+      done: Math.min(i + CHUNK, updates.length),
+      total: updates.length,
+      unit: 'discs',
+    });
   }
 
   await ingestPlexMovies(movies, { onProgress, existing: stored, scope });

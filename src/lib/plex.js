@@ -83,6 +83,7 @@ export async function fetchLibraryMoviesInBrowser(config, onProgress, kinds) {
   if (!sections.length) throw new Error(emptyMessage(kinds));
 
   const byKey = new Map();
+  let read = 0;
   for (const section of sections) {
     const data = await getJson(
       plexUrl(config.plex_url, config.plex_token, `/library/sections/${section.key}/all`)
@@ -124,12 +125,19 @@ export async function fetchLibraryMoviesInBrowser(config, onProgress, kinds) {
         view_count: Number(item.viewCount || 0),
       });
     });
-    onProgress?.(byKey.size, section.title);
+    read += 1;
+    onProgress?.({
+      label: `Reading ${section.title}`,
+      done: read,
+      total: sections.length,
+      unit: 'libraries',
+    });
   }
   return [...byKey.values()];
 }
 
 export async function fetchLibraryMovies(config, onProgress, kinds) {
+  onProgress?.({ label: 'Reading your Plex library…' });
   try {
     const response = await base44.functions.invoke('fetchPlexLibrary', {
       plex_url: config.plex_url,
@@ -139,7 +147,12 @@ export async function fetchLibraryMovies(config, onProgress, kinds) {
     const data = response?.data || {};
     const movies = Array.isArray(data.movies) ? data.movies : [];
     if (!movies.length) throw new Error(emptyMessage(kinds));
-    onProgress?.(movies.length, 'Plex library');
+    onProgress?.({
+      label: 'Read your Plex library',
+      done: movies.length,
+      total: movies.length,
+      unit: 'titles',
+    });
     return { movies, url: data.url || normalizeBaseUrl(config.plex_url) };
   } catch (error) {
     if (error?.response?.status === 401) {

@@ -6,16 +6,16 @@ import { cn } from '@/lib/utils';
 import { loadConfig } from '@/lib/appSettings';
 import { syncPlexLibrary } from '@/lib/plexSync';
 import { runSync } from '@/lib/syncEvents';
+import { clearSyncProgress, reportSyncProgress } from '@/lib/syncProgress';
 
 export default function SyncButton() {
   const { toast } = useToast();
   const [syncing, setSyncing] = useState(false);
-  const [progress, setProgress] = useState('');
 
   const sync = async () => {
     if (syncing) return;
     setSyncing(true);
-    setProgress('');
+    reportSyncProgress({ label: 'Reading your Plex library…' });
     try {
       const config = await loadConfig();
       let pulled = null;
@@ -24,14 +24,13 @@ export default function SyncButton() {
       // screen from the account so all devices show the same thing.
       if (config?.plex_url) {
         try {
-          pulled = await syncPlexLibrary(config, (count, section) =>
-            setProgress(`${section} · ${count.toLocaleString()} titles`)
-          );
+          pulled = await syncPlexLibrary(config, reportSyncProgress);
         } catch (error) {
           toast({ variant: 'destructive', title: 'Plex sync failed', description: error.message });
         }
       }
 
+      reportSyncProgress({ label: 'Refreshing your collection…' });
       await runSync();
 
       if (pulled) {
@@ -47,7 +46,7 @@ export default function SyncButton() {
       }
     } finally {
       setSyncing(false);
-      setProgress('');
+      clearSyncProgress();
     }
   };
 
@@ -57,7 +56,7 @@ export default function SyncButton() {
       size="sm"
       onClick={sync}
       disabled={syncing}
-      title={progress || 'Sync your collection and Plex library'}
+      title="Sync your collection and Plex library"
       aria-label="Sync your collection and Plex library"
       className="select-none rounded-full"
     >

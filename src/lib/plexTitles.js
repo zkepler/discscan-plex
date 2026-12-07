@@ -25,7 +25,7 @@ function bestOf(items, disc) {
 export async function fixDiscTitles({ config, discs, onProgress }) {
   const { movies } = await fetchLibraryMovies(
     config,
-    (count) => onProgress?.({ fetched: count }),
+    (next) => onProgress?.({ fetched: next?.done }),
     ['movie', '4k', 'show']
   );
 

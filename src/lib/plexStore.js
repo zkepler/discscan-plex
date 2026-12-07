@@ -71,18 +71,34 @@ export async function ingestPlexMovies(movies, { onProgress, existing, scope } =
 
   for (let i = 0; i < toCreate.length; i += CHUNK) {
     await writeWithRetry(() => base44.entities.PlexMovie.bulkCreate(toCreate.slice(i, i + CHUNK)));
-    onProgress?.(Math.min(i + CHUNK, toCreate.length), 'Saving new titles');
+    onProgress?.({
+      label: 'Saving new titles',
+      done: Math.min(i + CHUNK, toCreate.length),
+      total: toCreate.length,
+      unit: 'titles',
+    });
   }
 
   for (let i = 0; i < toUpdate.length; i += CHUNK) {
     await writeWithRetry(() => base44.entities.PlexMovie.bulkUpdate(toUpdate.slice(i, i + CHUNK)));
-    onProgress?.(Math.min(i + CHUNK, toUpdate.length), 'Updating titles');
+    onProgress?.({
+      label: 'Updating titles that changed',
+      done: Math.min(i + CHUNK, toUpdate.length),
+      total: toUpdate.length,
+      unit: 'titles',
+    });
   }
 
   for (let i = 0; i < staleKeys.length; i += CHUNK) {
     await writeWithRetry(() =>
       base44.entities.PlexMovie.deleteMany({ rating_key: { $in: staleKeys.slice(i, i + CHUNK) } })
     );
+    onProgress?.({
+      label: 'Removing titles no longer in Plex',
+      done: Math.min(i + CHUNK, staleKeys.length),
+      total: staleKeys.length,
+      unit: 'titles',
+    });
   }
 
   return { created: toCreate.length, updated: toUpdate.length, removed: staleKeys.length };

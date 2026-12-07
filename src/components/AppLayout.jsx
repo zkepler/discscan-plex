@@ -3,6 +3,7 @@ import { History as HistoryIcon, Library, ScanLine, Tv, Settings } from 'lucide-
 import { cn } from '@/lib/utils';
 import { reselectTab } from '@/lib/tabReset';
 import SyncButton from '@/components/SyncButton';
+import SyncProgressBar from '@/components/SyncProgressBar';
 
 const NAV = [
   { to: '/', label: 'Collection', icon: Library },
@@ -58,6 +59,7 @@ export default function AppLayout() {
 
           <SyncButton />
         </div>
+        <SyncProgressBar />
       </header>
 
       <main className="mx-auto w-full max-w-6xl pb-[calc(7rem+env(safe-area-inset-bottom))] pl-[max(1.25rem,env(safe-area-inset-left))] pr-[max(1.25rem,env(safe-area-inset-right))] pt-8 sm:pb-16">

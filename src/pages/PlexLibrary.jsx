@@ -18,6 +18,7 @@ import { syncPlexLibrary } from '@/lib/plexSync';
 import { escapeRegex } from '@/lib/matching';
 import { listAllPlexMovies } from '@/lib/plexStore';
 import { subscribeSync } from '@/lib/syncEvents';
+import { clearSyncProgress, reportSyncProgress } from '@/lib/syncProgress';
 import { downloadPlexLibraryWorkbook } from '@/lib/xlsxExport';
 import { useTabReselect } from '@/lib/tabReset';
 import PullIndicator from '@/components/PullIndicator';
@@ -61,7 +62,6 @@ export default function PlexLibrary() {
   const [exporting, setExporting] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const [syncingScope, setSyncingScope] = useState('all');
-  const [progress, setProgress] = useState('');
 
   const labelFor = (value) => KIND_FILTERS.find((option) => option.value === value)?.label || 'Everything';
 
@@ -148,11 +148,11 @@ export default function PlexLibrary() {
   const sync = async (scope = 'all') => {
     setSyncing(true);
     setSyncingScope(scope);
-    setProgress('Reading your Plex library…');
+    reportSyncProgress({ label: 'Reading your Plex library…' });
     try {
       const result = await syncPlexLibrary(
         config,
-        (count, section) => setProgress(`${section} · ${count.toLocaleString()} titles`),
+        reportSyncProgress,
         scope === 'all' ? null : [scope]
       );
       toast({
@@ -164,7 +164,7 @@ export default function PlexLibrary() {
       toast({ variant: 'destructive', title: 'Sync failed', description: error.message });
     } finally {
       setSyncing(false);
-      setProgress('');
+      clearSyncProgress();
     }
   };
 
@@ -238,8 +238,6 @@ export default function PlexLibrary() {
           </DropdownMenu>
         </div>
       </div>
-
-      {syncing && progress ? <p className="mt-3 text-xs text-primary">{progress}</p> : null}
 
       <div className="relative mt-6 max-w-sm">
         <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
