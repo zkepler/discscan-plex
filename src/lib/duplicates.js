@@ -21,8 +21,18 @@ export function existingCopy(discs, draft) {
 }
 
 // The copy worth keeping: the one carrying a barcode, cover and shelf.
-const rank = (disc) => (disc.upc ? 4 : 0) + (disc.cover_url ? 2 : 0) + (disc.location ? 1 : 0);
-const FILL = ['upc', 'cover_url', 'year', 'location', 'notes', 'plex_rating_key', 'plex_title'];
+const rank = (disc) =>
+  (disc.upc ? 4 : 0) + (disc.cover_url || disc.plex_thumb ? 2 : 0) + (disc.location ? 1 : 0);
+const FILL = [
+  'upc',
+  'cover_url',
+  'plex_thumb',
+  'year',
+  'location',
+  'notes',
+  'plex_rating_key',
+  'plex_title',
+];
 
 // Duplicates of one film in one format collapse onto a single entry.
 export function mergeDuplicates(discs) {

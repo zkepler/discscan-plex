@@ -6,13 +6,14 @@ import { useToast } from '@/components/ui/use-toast';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { FORMATS } from '@/lib/constants';
 import { addFormatCopies } from '@/lib/discCopies';
+import { hasDiscPoster } from '@/lib/plexImages';
 import FormatPicker from '@/components/collection/FormatPicker';
 import { Loader2, Plus } from 'lucide-react';
 
 export default function AddFormatDialog({ discs, onClose, onDone }) {
   const { toast } = useToast();
   const isMobile = useIsMobile();
-  const source = discs.find((disc) => disc.cover_url) || discs[0];
+  const source = discs.find(hasDiscPoster) || discs[0];
   const owned = discs.map((disc) => disc.format || 'DVD');
   const available = FORMATS.filter((format) => !owned.includes(format));
 

@@ -61,6 +61,7 @@ export default function PlexAddDialog({ movie, onClose, onDone }) {
         notes: form.notes.trim() || undefined,
         plex_rating_key: shown.rating_key,
         plex_title: shown.title,
+        plex_thumb: shown.thumb || undefined,
       });
       emitDisc({ type: 'create', disc });
       toast({ title: 'Added to your collection', description: title });

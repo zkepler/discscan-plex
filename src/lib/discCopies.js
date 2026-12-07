@@ -12,6 +12,7 @@ export async function addFormatCopies(source, formats) {
     location: source.location || '',
     notes: source.notes || '',
     cover_url: source.cover_url || '',
+    plex_thumb: source.plex_thumb || '',
     plex_rating_key: source.plex_rating_key || null,
     plex_title: source.plex_title || null,
   }));

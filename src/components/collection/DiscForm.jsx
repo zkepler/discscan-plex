@@ -13,6 +13,7 @@ import MetadataSummary from '@/components/collection/MetadataSummary';
 import MetadataFields from '@/components/collection/MetadataFields';
 import MetadataImport from '@/components/collection/MetadataImport';
 import PlexMetadataPull from '@/components/collection/PlexMetadataPull';
+import { discPosterUrl } from '@/lib/plexImages';
 
 export default function DiscForm({
   disc,
@@ -31,23 +32,33 @@ export default function DiscForm({
     setEditingMeta(!!startEditingMeta);
   }, [startEditingMeta, disc.id]);
 
+  const poster = form.plex_thumb
+    ? discPosterUrl({ plex_thumb: form.plex_thumb, cover_url: form.cover_url })
+    : form.cover_url;
+
+  // A poster picked by hand takes over from the Plex artwork.
+  const setPoster = (url) => {
+    set('cover_url', url);
+    set('plex_thumb', '');
+  };
+
   return (
     <div className="space-y-4">
       <div className="flex gap-4">
         <div className="w-[86px] shrink-0 space-y-1">
-          {form.cover_url || disc.cover_url ? (
-            <PosterLightbox src={form.cover_url || disc.cover_url} title={form.title} />
+          {poster ? (
+            <PosterLightbox src={poster} title={form.title} />
           ) : (
             <div className="h-32 overflow-hidden rounded-md border border-border bg-muted">
-              <PosterUpload onUploaded={(url) => set('cover_url', url)} />
+              <PosterUpload onUploaded={setPoster} />
             </div>
           )}
-          {form.cover_url || disc.cover_url ? (
+          {poster ? (
             <div className="h-7 overflow-hidden rounded-md border border-border bg-muted">
               <PosterUpload
                 label="Replace"
                 compact
-                onUploaded={(url) => set('cover_url', url)}
+                onUploaded={setPoster}
               />
             </div>
           ) : null}
@@ -110,7 +121,7 @@ export default function DiscForm({
           <>
             <MetadataImport
               onImport={(patch) => onMetadata(patch)}
-              onCover={(url) => set('cover_url', url)}
+              onCover={setPoster}
             />
             <MetadataFields form={form} set={set} />
           </>

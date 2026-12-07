@@ -40,6 +40,7 @@ export default function DiscDialog({
       plex_rating_key: disc.plex_rating_key || '',
       plex_title: disc.plex_title || '',
       cover_url: disc.cover_url || '',
+      plex_thumb: disc.plex_thumb || '',
       directors: joinList(disc.directors),
       studio: disc.studio || '',
       runtime: disc.runtime_minutes ? String(disc.runtime_minutes) : '',
@@ -87,6 +88,7 @@ export default function DiscDialog({
       plex_rating_key: form.plex_rating_key || null,
       plex_title: form.plex_rating_key ? form.plex_title || null : null,
       cover_url: form.cover_url || '',
+      plex_thumb: form.plex_thumb || '',
       directors: splitList(form.directors),
       studio: form.studio.trim(),
       runtime_minutes: form.runtime ? Number(form.runtime) : null,
@@ -109,7 +111,7 @@ export default function DiscDialog({
       })
       .then((extra) => {
         onChange?.();
-        if (patch.plex_rating_key && !patch.cover_url) {
+        if (patch.plex_rating_key && !patch.cover_url && !patch.plex_thumb) {
           pullPostersForDiscs([shown.id, ...(extra || []).map((disc) => disc.id)]).catch(() => {});
         }
       })

@@ -28,6 +28,10 @@
     "cover_url": {
       "type": "string"
     },
+    "plex_thumb": {
+      "type": "string",
+      "description": "Plex poster path for this title, rendered straight from the Plex server instead of being stored in the app"
+    },
     "location": {
       "type": "string",
       "description": "Where the disc physically lives"

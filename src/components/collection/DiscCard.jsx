@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Check, Pencil } from 'lucide-react';
 import { seasonNumber, showName } from '@/lib/groupDiscs';
+import { discPosterUrl, hasDiscPoster } from '@/lib/plexImages';
 import { formatBannerStyle, seasonListLabel, seasonsLabel } from '@/lib/mediaStyles';
 import { watchState } from '@/lib/watchStatus';
 
@@ -14,8 +15,9 @@ export default function DiscCard({
   onAddFormat,
   onEditMeta,
 }) {
-  const primary = discs.find((disc) => disc.cover_url) || discs[0];
+  const primary = discs.find(hasDiscPoster) || discs[0];
   if (!primary) return null;
+  const poster = discPosterUrl(primary, 400);
 
   const viewed = watchState(discs, watch);
 
@@ -58,9 +60,9 @@ export default function DiscCard({
   return (
     <div className="group relative select-none">
       <div className="relative aspect-[2/3] overflow-hidden rounded-lg border border-border bg-muted shadow-lg shadow-black/30">
-        {primary.cover_url ? (
+        {poster ? (
           <img
-            src={primary.cover_url}
+            src={poster}
             alt=""
             loading="lazy"
             className="h-full w-full object-cover transition duration-500 group-hover:scale-105"

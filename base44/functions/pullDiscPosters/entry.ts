@@ -1,16 +1,9 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
-import {
-  assertFetchableUrl,
-  listPlexServers,
-  resolveReachable,
-  safeFetch,
-} from '../../shared/plexServer.ts';
+import { assertFetchableUrl } from '../../shared/plexServer.ts';
 
 // Each call fills a slice of the shelf; the app keeps calling until nothing is left.
 const LIMIT = 12;
-const PLEX_BATCH = 6;
 const WEB_SEARCHES = 4;
-const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 
 const normalize = (value: any) =>
   String(value || '')
@@ -22,11 +15,6 @@ const normalize = (value: any) =>
     .replace(/^(the|a|an)\s+/, '')
     .replace(/[^a-z0-9]+/g, ' ')
     .trim();
-
-function photoPath(thumb: string) {
-  const dimensions = 'width=400&height=600&minSize=1&upscale=1';
-  return `/photo/:/transcode?${dimensions}&url=${encodeURIComponent(thumb)}`;
-}
 
 async function loadDiscs(base44: any) {
   const all: any[] = [];
@@ -41,33 +29,6 @@ async function loadDiscs(base44: any) {
     cursor = result.next_cursor;
   }
   return all;
-}
-
-async function storeImage(base44: any, bytes: ArrayBuffer, type: string, name: string) {
-  const file = new File([bytes], name, { type: type || 'image/jpeg' });
-  const uploaded = await base44.asServiceRole.integrations.Core.UploadPublicFile({ file });
-  return String(uploaded?.file_url || '');
-}
-
-// The URL comes from a catalogue or from the model, so every hop is screened by the
-// shared guard: public http(s) hosts only, DNS verified before and after connecting.
-async function downloadImage(url: string) {
-  if (!/^https?:\/\//i.test(String(url || ''))) return null;
-  let res: Response;
-  try {
-    res = await safeFetch(url, {
-      headers: { Accept: 'image/*' },
-      signal: AbortSignal.timeout(30000),
-    });
-  } catch {
-    return null;
-  }
-  if (!res.ok) return null;
-  const type = String(res.headers.get('content-type') || 'image/jpeg');
-  if (!type.startsWith('image/')) return null;
-  const bytes = await res.arrayBuffer();
-  if (!bytes.byteLength || bytes.byteLength > MAX_IMAGE_BYTES) return null;
-  return { bytes, type };
 }
 
 // Plex library art: an exact rating-key link first, then the closest title in any library
@@ -203,51 +164,18 @@ export default async function (req: Request): Promise<Response> {
     const batch = candidates.slice(0, LIMIT);
     const remaining = Math.max(0, candidates.length - batch.length);
 
-    const configList = await base44.entities.PlexConfig.list();
-    const config = Array.isArray(configList) ? configList[0] : configList?.items?.[0];
-    const token = String(config?.plex_token || '').trim();
-
-    let plexBase = '';
-    if (token) {
-      const servers = await listPlexServers(token).catch(() => []);
-      plexBase = (await resolveReachable(servers, token, config?.plex_url).catch(() => '')) || '';
-    }
-
-    const covers: { id: string; cover_url: string }[] = [];
+    const covers: { id: string; cover_url?: string; plex_thumb?: string }[] = [];
     const covered = new Set<string>();
 
-    // 1. Plex library posters.
-    if (plexBase) {
-      const thumbs = await plexThumbByDisc(base44, batch).catch(() => new Map<string, string>());
-      const jobs = batch
-        .filter((disc: any) => thumbs.has(String(disc.id)))
-        .map((disc: any) => ({ disc, thumb: thumbs.get(String(disc.id)) as string }));
-
-      for (let i = 0; i < jobs.length; i += PLEX_BATCH) {
-        const slice = jobs.slice(i, i + PLEX_BATCH);
-        const settled = await Promise.allSettled(
-          slice.map(async ({ disc, thumb }) => {
-            const res = await safeFetch(
-              `${plexBase}${photoPath(thumb)}&X-Plex-Token=${encodeURIComponent(token)}`,
-              { headers: { Accept: 'image/*' }, signal: AbortSignal.timeout(60000) }
-            );
-            if (!res.ok) throw new Error(`Plex responded with ${res.status}`);
-            const bytes = await res.arrayBuffer();
-            const file = new File([bytes], `plex-${disc.id}.jpg`, {
-              type: res.headers.get('content-type') || 'image/jpeg',
-            });
-            const uploaded = await base44.asServiceRole.integrations.Core.UploadPublicFile({ file });
-            if (!uploaded?.file_url) throw new Error('Could not store that poster.');
-            return { id: String(disc.id), cover_url: String(uploaded.file_url) };
-          })
-        );
-        settled.forEach((result) => {
-          if (result.status !== 'fulfilled') return;
-          covers.push(result.value);
-          covered.add(result.value.id);
-        });
-      }
-    }
+    // 1. Plex library posters: the poster path is kept on the disc and the app renders
+    // it straight from the Plex server, so no copy of the artwork is stored here.
+    const thumbs = await plexThumbByDisc(base44, batch).catch(() => new Map<string, string>());
+    batch.forEach((disc: any) => {
+      const thumb = thumbs.get(String(disc.id));
+      if (!thumb) return;
+      covers.push({ id: String(disc.id), plex_thumb: thumb });
+      covered.add(String(disc.id));
+    });
 
     // 2. The web, for whatever Plex could not supply.
     const needy = batch.filter((disc: any) => !covered.has(String(disc.id)));
@@ -255,11 +183,7 @@ export default async function (req: Request): Promise<Response> {
       needy.map(async (disc: any, index: number) => {
         const url = index < WEB_SEARCHES ? await webPosterUrl(base44, disc) : await barcodeImage(disc);
         if (!url) throw new Error('No poster found');
-        const image = await downloadImage(url);
-        if (!image) throw new Error('That poster could not be downloaded');
-        const stored = await storeImage(base44, image.bytes, image.type, `web-${disc.id}.jpg`);
-        if (!stored) throw new Error('Could not store that poster.');
-        return { id: String(disc.id), cover_url: stored };
+        return { id: String(disc.id), cover_url: String(url) };
       })
     );
     settled.forEach((result) => {

@@ -16,7 +16,14 @@ export async function pullPostersForDiscs(discIds, onProgress) {
     const fresh = data.covers || [];
 
     fresh.forEach((cover) =>
-      emitDisc({ type: 'patch', id: cover.id, patch: { cover_url: cover.cover_url } })
+      emitDisc({
+        type: 'patch',
+        id: cover.id,
+        patch: {
+          ...(cover.cover_url ? { cover_url: cover.cover_url } : {}),
+          ...(cover.plex_thumb ? { plex_thumb: cover.plex_thumb } : {}),
+        },
+      })
     );
     covers.push(...fresh);
 

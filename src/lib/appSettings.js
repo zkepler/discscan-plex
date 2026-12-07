@@ -1,8 +1,11 @@
 import { base44 } from '@/api/base44Client';
+import { setPlexPosterConfig } from '@/lib/plexImages';
 
 export async function loadConfig() {
   const records = await base44.entities.PlexConfig.list();
-  return records[0] || null;
+  const config = records[0] || null;
+  setPlexPosterConfig(config);
+  return config;
 }
 
 export async function saveConfig(patch) {
