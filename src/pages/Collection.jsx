@@ -24,6 +24,7 @@ import { cn } from '@/lib/utils';
 import { subscribeDiscs } from '@/lib/discEvents';
 import { subscribeSync } from '@/lib/syncEvents';
 import { groupDiscs, seasonNumber, showBase } from '@/lib/groupDiscs';
+import { normalizeTitle } from '@/lib/matching';
 import { combineDuplicates } from '@/lib/duplicates';
 import { loadWatchStatus } from '@/lib/watchStatus';
 import { useTabReselect } from '@/lib/tabReset';
@@ -224,15 +225,33 @@ export default function Collection() {
       };
     });
 
-    const plexCards = plex.items
+    // A title already on the shelf shows once, as its disc card.
+    const shelfByTitle = new Map();
+    shelfCards.forEach((card) => {
+      const key = normalizeTitle(card.title);
+      if (!key) return;
+      const year = card.group.discs.find((disc) => disc.year)?.year || null;
+      shelfByTitle.set(key, { card, year });
+    });
+
+    const plexCards = [];
+    plex.items
       .filter((movie) => !ownedSet.has(movie.rating_key))
-      .map((movie) => ({
-        type: 'plex',
-        key: `plex:${movie.rating_key}`,
-        title: movie.title || '',
-        movie,
-        kinds: [movie.kind || 'movie'],
-      }));
+      .forEach((movie) => {
+        const hit = shelfByTitle.get(normalizeTitle(movie.title));
+        const sameYear = !hit?.year || !movie.year || hit.year === Number(movie.year);
+        if (hit && sameYear) {
+          hit.card.plexMatch = movie;
+          return;
+        }
+        plexCards.push({
+          type: 'plex',
+          key: `plex:${movie.rating_key}`,
+          title: movie.title || '',
+          movie,
+          kinds: [movie.kind || 'movie'],
+        });
+      });
 
     return [...shelfCards, ...plexCards].sort((a, b) => a.title.localeCompare(b.title));
   }, [discs, plex.items, ownedSet]);
@@ -391,6 +410,7 @@ export default function Collection() {
                 <DiscCard
                   key={card.key}
                   discs={card.group.discs}
+                  plexMatch={card.plexMatch}
                   watch={watch}
                   seasons={seasons}
                   onSelect={openDisc}

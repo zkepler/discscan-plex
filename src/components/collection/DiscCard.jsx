@@ -6,6 +6,7 @@ import { watchState } from '@/lib/watchStatus';
 
 export default function DiscCard({
   discs = [],
+  plexMatch = null,
   watch = {},
   seasons = {},
   onSelect,
@@ -19,11 +20,17 @@ export default function DiscCard({
   const viewed = watchState(discs, watch);
 
   const plexDisc = discs.find((disc) => disc.plex_rating_key);
+  // A Plex title with the same name counts as this copy being in Plex.
+  const inPlex = Boolean(plexDisc || plexMatch);
   // What Plex holds for this show: its season count and the exact season numbers.
-  const plexSeasons = seasons[plexDisc?.plex_rating_key] || null;
+  const plexSeasons =
+    seasons[plexDisc?.plex_rating_key] ||
+    (plexMatch
+      ? { count: plexMatch.season_count || null, numbers: plexMatch.season_numbers || null }
+      : null);
   const seasonCount = plexSeasons?.count || null;
   const seasonNumbers = plexSeasons?.numbers || null;
-  const plexQuery = plexDisc?.plex_title || plexDisc?.title || primary.title || '';
+  const plexQuery = plexDisc?.plex_title || plexMatch?.title || plexDisc?.title || primary.title || '';
 
   // Seasons of one show stack onto a single card, filed under the show's name.
   const seasonDisc = discs.find((disc) => seasonNumber(disc.title) !== null);
@@ -121,7 +128,7 @@ export default function DiscCard({
             <span className="text-white/70">{viewed.progress}%</span>
           ) : null}
         </span>
-        {plexDisc ? (
+        {inPlex ? (
           <Link
             to={`/plex?q=${encodeURIComponent(plexQuery)}`}
             title={`In Plex as ${plexQuery}`}
