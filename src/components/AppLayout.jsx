@@ -4,6 +4,7 @@ import { cn } from '@/lib/utils';
 import { reselectTab } from '@/lib/tabReset';
 import SyncButton from '@/components/SyncButton';
 import SyncProgressBar from '@/components/SyncProgressBar';
+import useAutoPlexSync from '@/hooks/useAutoPlexSync';
 
 const NAV = [
   { to: '/', label: 'Collection', icon: Library },
@@ -15,6 +16,7 @@ const NAV = [
 
 export default function AppLayout() {
   const { pathname } = useLocation();
+  useAutoPlexSync();
 
   // Tapping the tab you are already on jumps back to the top and clears its state.
   const handleTabClick = (event, to) => {
