@@ -9,7 +9,9 @@ import StatsRow from '@/components/collection/StatsRow';
 import DiscCard from '@/components/collection/DiscCard';
 import DiscDialog from '@/components/collection/DiscDialog';
 import AddFormatDialog from '@/components/collection/AddFormatDialog';
-import PlexShelf from '@/components/collection/PlexShelf';
+import PlexCard from '@/components/collection/PlexCard';
+import PlexTitleDialog from '@/components/plex/PlexTitleDialog';
+import usePlexTitles from '@/hooks/usePlexTitles';
 import ShareDialog from '@/components/collection/ShareDialog';
 import FixTitlesButton from '@/components/collection/FixTitlesButton';
 import PullPostersButton from '@/components/collection/PullPostersButton';
@@ -26,10 +28,15 @@ import { combineDuplicates } from '@/lib/duplicates';
 import { loadWatchStatus } from '@/lib/watchStatus';
 import { useTabReselect } from '@/lib/tabReset';
 
+// One page for the whole library: physical copies and every Plex title together.
 const FILTERS = [
-  { id: 'all', label: 'All discs' },
-  { id: 'in', label: 'In Plex' },
-  { id: 'out', label: 'Missing from Plex' },
+  { id: 'all', label: 'All' },
+  { id: 'shelf', label: 'On shelf' },
+  { id: 'plex', label: 'Plex only' },
+  { id: 'movie', label: 'Movies' },
+  { id: '4k', label: '4K' },
+  { id: 'show', label: 'TV shows' },
+  { id: 'vhs', label: 'VHS' },
 ];
 
 const PAGE_SIZE = 48;
@@ -50,7 +57,10 @@ export default function Collection() {
   const [importing, setImporting] = useState(false);
   const [addingFormats, setAddingFormats] = useState(null);
   const [showAnchor, setShowAnchor] = useState(null);
+  const [plexSelected, setPlexSelected] = useState(null);
+  const [plexTick, setPlexTick] = useState(0);
   const navigate = useNavigate();
+  const plex = usePlexTitles(!!config?.plex_url, plexTick);
 
   useTabReselect('/', () => {
     setQuery('');
@@ -96,6 +106,7 @@ export default function Collection() {
       setPlexCounts({ movies: 0, shows: 0, fourK: 0, vhs: 0 });
     }
 
+    setPlexTick((tick) => tick + 1);
     setLoading(false);
   };
 
@@ -124,11 +135,12 @@ export default function Collection() {
 
   const inPlex = discs.filter((disc) => disc.plex_rating_key).length;
 
-  // Keys already on the shelf, so the Plex list below only shows what is missing.
+  // Plex titles already on the shelf show as their disc card, not twice.
   const ownedKeys = useMemo(
     () => [...new Set(discs.map((disc) => disc.plex_rating_key).filter(Boolean))],
     [discs]
   );
+  const ownedSet = useMemo(() => new Set(ownedKeys), [ownedKeys]);
 
   const { pull, refreshing, threshold } = usePullToRefresh(refresh, { disabled: loading });
 
@@ -195,26 +207,64 @@ export default function Collection() {
     navigate(`/plex?q=${encodeURIComponent(title)}`);
   };
 
+  // Shelf cards and Plex titles in one alphabetised list.
+  const cards = useMemo(() => {
+    const shelfCards = groupDiscs(discs).map((group) => {
+      const formats = group.discs.map((disc) => disc.format || 'DVD');
+      return {
+        type: 'disc',
+        key: `disc:${group.key}`,
+        title: group.showTitle || group.discs[0]?.title || '',
+        group,
+        kinds: [
+          group.show ? 'show' : 'movie',
+          ...(formats.includes('4K UHD') ? ['4k'] : []),
+          ...(formats.includes('VHS') ? ['vhs'] : []),
+        ],
+      };
+    });
+
+    const plexCards = plex.items
+      .filter((movie) => !ownedSet.has(movie.rating_key))
+      .map((movie) => ({
+        type: 'plex',
+        key: `plex:${movie.rating_key}`,
+        title: movie.title || '',
+        movie,
+        kinds: [movie.kind || 'movie'],
+      }));
+
+    return [...shelfCards, ...plexCards].sort((a, b) => a.title.localeCompare(b.title));
+  }, [discs, plex.items, ownedSet]);
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return discs
-      .filter((disc) => {
-        if (filter === 'in') return !!disc.plex_rating_key;
-        if (filter === 'out') return !disc.plex_rating_key;
-        return true;
-      })
-      .filter((disc) => {
-        if (!q) return true;
+    return cards.filter((card) => {
+      if (filter === 'shelf' && card.type !== 'disc') return false;
+      if (filter === 'plex' && card.type !== 'plex') return false;
+      if (!['all', 'shelf', 'plex'].includes(filter) && !card.kinds.includes(filter)) return false;
+      if (!q) return true;
+      if (card.type === 'plex') {
         return (
+          (card.movie.title || '').toLowerCase().includes(q) ||
+          String(card.movie.year || '').includes(q)
+        );
+      }
+      return card.group.discs.some(
+        (disc) =>
           (disc.title || '').toLowerCase().includes(q) ||
           (disc.upc || '').includes(q) ||
           (disc.location || '').toLowerCase().includes(q)
-        );
-      })
-      .sort((a, b) => (a.title || '').localeCompare(b.title || ''));
-  }, [discs, query, filter]);
+      );
+    });
+  }, [cards, query, filter]);
 
-  const groups = useMemo(() => groupDiscs(filtered), [filtered]);
+  const busy = loading || plex.loading;
+
+  const showMore = async () => {
+    if (plex.hasMore) await plex.loadMore();
+    setVisible((count) => count + PAGE_SIZE);
+  };
 
   return (
     <div>
@@ -286,7 +336,7 @@ export default function Collection() {
           />
         </div>
 
-        <div className="flex gap-1 rounded-full border border-border p-1">
+        <div className="flex flex-wrap gap-1 rounded-2xl border border-border p-1">
           {FILTERS.map((option) => (
             <button
               key={option.id}
@@ -308,7 +358,7 @@ export default function Collection() {
         </div>
       </div>
 
-      {loading ? (
+      {busy ? (
         <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
           {Array.from({ length: 12 }).map((_, index) => (
             <Skeleton key={index} className="aspect-[2/3] w-full rounded-lg" />
@@ -317,14 +367,14 @@ export default function Collection() {
       ) : filtered.length === 0 ? (
         <div className="mt-12 rounded-xl border border-dashed border-border px-6 py-16 text-center">
           <h2 className="font-display text-2xl text-foreground">
-            {discs.length === 0 ? 'Your shelf is empty' : 'Nothing matches that'}
+            {discs.length === 0 && plex.items.length === 0 ? 'Your library is empty' : 'Nothing matches that'}
           </h2>
           <p className="mx-auto mt-2 max-w-sm text-sm text-muted-foreground">
-            {discs.length === 0
-              ? 'Scan the barcode on a DVD case and it gets added to your catalogue, checked against Plex as you go.'
+            {discs.length === 0 && plex.items.length === 0
+              ? 'Scan the barcode on a DVD case or sync your Plex library, and everything lands here together.'
               : 'Try a different search or switch the filter.'}
           </p>
-          {discs.length === 0 ? (
+          {discs.length === 0 && plex.items.length === 0 ? (
             <Button asChild className="mt-5">
               <Link to="/scan">
                 <ScanLine className="mr-2 h-4 w-4" />
@@ -336,32 +386,34 @@ export default function Collection() {
       ) : (
         <>
           <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
-            {groups.slice(0, visible).map((group) => (
-              <DiscCard
-                key={group.key}
-                discs={group.discs}
-                watch={watch}
-                seasons={seasons}
-                onSelect={openDisc}
-                onOpenShow={openShow}
-                onAddFormat={setAddingFormats}
-                onEditMeta={(disc) => openDisc(disc, true)}
-              />
-            ))}
+            {filtered.slice(0, visible).map((card) =>
+              card.type === 'disc' ? (
+                <DiscCard
+                  key={card.key}
+                  discs={card.group.discs}
+                  watch={watch}
+                  seasons={seasons}
+                  onSelect={openDisc}
+                  onOpenShow={openShow}
+                  onAddFormat={setAddingFormats}
+                  onEditMeta={(disc) => openDisc(disc, true)}
+                />
+              ) : (
+                <PlexCard key={card.key} movie={card.movie} config={config} onOpen={setPlexSelected} />
+              )
+            )}
           </div>
-          {groups.length > visible ? (
+          {plex.hasMore || filtered.length > visible ? (
             <div className="mt-8 text-center">
-              <Button variant="outline" onClick={() => setVisible((count) => count + PAGE_SIZE)}>
-                Show more
+              <Button variant="outline" onClick={showMore} disabled={plex.more}>
+                {plex.more ? 'Loading…' : 'Show more'}
               </Button>
             </div>
           ) : null}
         </>
       )}
 
-      {!loading ? (
-        <PlexShelf config={config} ownedKeys={ownedKeys} plexTotal={plexTotal} />
-      ) : null}
+      <PlexTitleDialog movie={plexSelected} config={config} onClose={() => setPlexSelected(null)} />
 
       <DiscDialog
         disc={selected}
