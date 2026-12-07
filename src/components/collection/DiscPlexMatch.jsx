@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { escapeRegex, normalizeTitle } from '@/lib/matching';
 import { Link2, Loader2, Unlink } from 'lucide-react';
 
-const KIND_LABEL = { movie: 'Movie', '4k': '4K', show: 'TV show' };
+const KIND_LABEL = { movie: 'Movie', '4k': '4K', show: 'TV show', vhs: 'VHS' };
 
 export default function DiscPlexMatch({ discTitle, ratingKey, plexTitle, onLink, onUnlink }) {
   const [query, setQuery] = useState(discTitle || '');

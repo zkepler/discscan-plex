@@ -12,6 +12,7 @@ const KIND_STYLES = {
   movie: { label: 'Movie', className: 'border-sky-400/40 bg-sky-400/10 text-sky-500' },
   '4k': { label: '4K', className: 'border-primary/50 bg-primary/10 text-primary' },
   show: { label: 'TV show', className: 'border-violet-400/40 bg-violet-400/10 text-violet-500' },
+  vhs: { label: 'VHS', className: 'border-amber-400/40 bg-amber-400/10 text-amber-500' },
 };
 
 // Full-width banners shown under a shelf card: one per format the movie is owned in.

@@ -421,6 +421,18 @@ function is4kTitle(title: string): boolean {
   return /(^|\W)(4k|uhd|2160p?)(\W|$)/i.test(String(title || ''));
 }
 
+function isVhsTitle(title: string): boolean {
+  return /(^|\W)(vhs|videotape|video tape)(\W|$)/i.test(String(title || ''));
+}
+
+// A Plex "Other" library, or one named for tapes, holds the VHS collection: it
+// stays a category of its own rather than folding into the movies.
+function sectionKind(type: string, title: string): string {
+  if (type === 'show') return 'show';
+  if (type === 'other' || isVhsTitle(title)) return 'vhs';
+  return is4kTitle(title) ? '4k' : 'movie';
+}
+
 function progressFor(kind: string, item: any): number {
   if (kind === 'show') {
     const total = Number(item.leafCount || 0);
@@ -437,6 +449,7 @@ function progressFor(kind: string, item: any): number {
 function wantsSection(kind: string, wanted: Set<string> | null): boolean {
   if (!wanted) return true;
   if (kind === 'show') return wanted.has('show');
+  if (kind === 'vhs') return wanted.has('vhs');
   return wanted.has('movie') || wanted.has('4k');
 }
 
@@ -485,13 +498,13 @@ export async function fetchPlexMovies(baseUrl: string, token: string, kinds?: st
   const sectionsData = await plexJson(baseUrl, token, '/library/sections');
   const dirs = sectionsData?.MediaContainer?.Directory || [];
   const allSections = dirs
-    .filter((dir: any) => dir.type === 'movie' || dir.type === 'show')
+    .filter((dir: any) => ['movie', 'show', 'other'].includes(dir.type))
     // The key is interpolated into the next request path, so only plain integers pass.
     .filter((dir: any) => /^\d+$/.test(String(dir.key ?? '')))
     .map((dir: any) => ({
       key: String(dir.key),
       title: dir.title || (dir.type === 'show' ? 'TV Shows' : 'Movies'),
-      kind: dir.type === 'show' ? 'show' : is4kTitle(dir.title) ? '4k' : 'movie',
+      kind: sectionKind(dir.type, dir.title),
     }));
   const sections = allSections.filter((section: any) => wantsSection(section.kind, wanted));
 

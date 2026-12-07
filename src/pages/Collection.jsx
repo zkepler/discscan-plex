@@ -40,7 +40,7 @@ export default function Collection() {
   const [seasons, setSeasons] = useState({});
   const [config, setConfig] = useState(null);
   const [plexTotal, setPlexTotal] = useState(0);
-  const [plexCounts, setPlexCounts] = useState({ movies: 0, shows: 0, fourK: 0 });
+  const [plexCounts, setPlexCounts] = useState({ movies: 0, shows: 0, fourK: 0, vhs: 0 });
   const [plexOnly, setPlexOnly] = useState([]);
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState('');
@@ -85,7 +85,12 @@ export default function Collection() {
     if (cfg?.plex_url) {
       const { rows = [] } = await base44.entities.PlexMovie.aggregate({ query: {}, groupBy: 'kind' });
       const byKind = rows.reduce((acc, row) => ({ ...acc, [row.kind || 'movie']: row.count || 0 }), {});
-      setPlexCounts({ movies: byKind.movie || 0, shows: byKind.show || 0, fourK: byKind['4k'] || 0 });
+      setPlexCounts({
+        movies: byKind.movie || 0,
+        shows: byKind.show || 0,
+        fourK: byKind['4k'] || 0,
+        vhs: byKind.vhs || 0,
+      });
       setPlexTotal(rows.reduce((sum, row) => sum + (row.count || 0), 0));
       const owned = shelf
         .map((disc) => disc.plex_rating_key)
@@ -98,7 +103,7 @@ export default function Collection() {
       setPlexOnly(page.items || []);
     } else {
       setPlexTotal(0);
-      setPlexCounts({ movies: 0, shows: 0, fourK: 0 });
+      setPlexCounts({ movies: 0, shows: 0, fourK: 0, vhs: 0 });
       setPlexOnly([]);
     }
 

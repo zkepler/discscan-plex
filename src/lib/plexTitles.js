@@ -2,7 +2,7 @@ import { base44 } from '@/api/base44Client';
 import { fetchLibraryMovies } from '@/lib/plex';
 import { baseTitle, normalizeTitle } from '@/lib/matching';
 
-const KIND_ORDER = { movie: 0, '4k': 1, show: 2 };
+const KIND_ORDER = { movie: 0, '4k': 1, show: 2, vhs: 3 };
 
 function bestOf(items, disc) {
   return items
@@ -26,7 +26,7 @@ export async function fixDiscTitles({ config, discs, onProgress }) {
   const { movies } = await fetchLibraryMovies(
     config,
     (next) => onProgress?.({ fetched: next?.done }),
-    ['movie', '4k', 'show']
+    ['movie', '4k', 'show', 'vhs']
   );
 
   const byKey = new Map();

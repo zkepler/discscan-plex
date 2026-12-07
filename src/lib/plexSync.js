@@ -6,7 +6,7 @@ import { ingestPlexMovies, listAllPlexMovies, writeWithRetry } from '@/lib/plexS
 
 const CHUNK = 500;
 
-// kinds: null syncs everything, or ['movie'], ['4k'], ['show'] to refresh one category.
+// kinds: null syncs everything, or ['movie'], ['4k'], ['show'], ['vhs'] to refresh one category.
 export async function syncPlexLibrary(config, onProgress, kinds = null) {
   const { movies, url } = await fetchLibraryMovies(config, onProgress, kinds);
   const stored = await listAllPlexMovies();

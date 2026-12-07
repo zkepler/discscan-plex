@@ -17,7 +17,14 @@
       "enum": [
         "movie",
         "4k",
-        "show"
+        "show",
+        "vhs"
+      ],
+      "enumColors": [
+        "blue",
+        "purple",
+        "green",
+        "yellow"
       ],
       "default": "movie",
       "description": "Plex library type this title came from"

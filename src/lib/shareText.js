@@ -46,7 +46,7 @@ export function buildShareEmail({ discs = [], inPlex = 0, includeList = true, no
   };
 }
 
-const KIND_LABELS = { movie: 'Movie', '4k': '4K', show: 'TV show' };
+const KIND_LABELS = { movie: 'Movie', '4k': '4K', show: 'TV show', vhs: 'VHS' };
 
 export function buildRecentPlexEmail({ items = [], note = '' }) {
   const lines = [];

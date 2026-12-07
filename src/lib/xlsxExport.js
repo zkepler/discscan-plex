@@ -6,6 +6,7 @@ const SHEETS = [
   { name: 'Movies', kind: 'movie' },
   { name: 'TV Shows', kind: 'show' },
   { name: '4K Movies', kind: '4k' },
+  { name: 'VHS', kind: 'vhs' },
 ];
 
 const CRC_TABLE = (() => {

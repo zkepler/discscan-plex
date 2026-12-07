@@ -33,15 +33,26 @@ function is4kTitle(title) {
   return /(^|\W)(4k|uhd|2160p?)(\W|$)/i.test(String(title || ''));
 }
 
+function isVhsTitle(title) {
+  return /(^|\W)(vhs|videotape|video tape)(\W|$)/i.test(String(title || ''));
+}
+
+// A Plex "Other" library, or one named for tapes, is the VHS collection.
+function sectionKind(type, title) {
+  if (type === 'show') return 'show';
+  if (type === 'other' || isVhsTitle(title)) return 'vhs';
+  return is4kTitle(title) ? '4k' : 'movie';
+}
+
 export async function listMovieSections(config) {
   const data = await getJson(plexUrl(config.plex_url, config.plex_token, '/library/sections'));
   const dirs = data?.MediaContainer?.Directory || [];
   return dirs
-    .filter((d) => d.type === 'movie' || d.type === 'show')
+    .filter((d) => ['movie', 'show', 'other'].includes(d.type))
     .map((d) => ({
       key: String(d.key),
       title: d.title,
-      kind: d.type === 'show' ? 'show' : is4kTitle(d.title) ? '4k' : 'movie',
+      kind: sectionKind(d.type, d.title),
     }));
 }
 
@@ -54,6 +65,7 @@ function emptyMessage(kinds) {
 function wantsSection(kind, wanted) {
   if (!wanted) return true;
   if (kind === 'show') return wanted.has('show');
+  if (kind === 'vhs') return wanted.has('vhs');
   return wanted.has('movie') || wanted.has('4k');
 }
 

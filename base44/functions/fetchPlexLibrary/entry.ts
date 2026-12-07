@@ -20,7 +20,7 @@ export default async function (req: Request): Promise<Response> {
     const kinds = Array.isArray(body?.kinds)
       ? body.kinds
           .map((kind: any) => String(kind))
-          .filter((kind: string) => ['movie', '4k', 'show'].includes(kind))
+          .filter((kind: string) => ['movie', '4k', 'show', 'vhs'].includes(kind))
           .slice(0, 3)
       : [];
 

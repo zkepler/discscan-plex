@@ -1,7 +1,7 @@
 import { groupDiscs } from '@/lib/groupDiscs';
 
 const FORMAT_ORDER = ['4K UHD', 'Blu-ray', 'DVD', 'VHS', 'LaserDisc', 'Other'];
-const KIND_LABELS = { movie: 'Movie', '4k': '4K', show: 'TV show' };
+const KIND_LABELS = { movie: 'Movie', '4k': '4K', show: 'TV show', vhs: 'VHS' };
 
 function cell(value) {
   if (value === null || value === undefined) return '';

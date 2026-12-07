@@ -32,13 +32,12 @@ const KIND_FILTERS = [
   { value: 'movie', label: 'Movies' },
   { value: '4k', label: '4K Movies' },
   { value: 'show', label: 'TV shows' },
+  { value: 'vhs', label: 'VHS' },
 ];
 
 function queryPage(query, cursor, kind = 'all') {
   const filter = query ? { search_title: { $regex: escapeRegex(query) } } : {};
-  if (kind === 'show') filter.kind = 'show';
-  else if (kind === '4k') filter.kind = '4k';
-  else if (kind === 'movie') filter.kind = 'movie';
+  if (kind !== 'all') filter.kind = kind;
   return base44.entities.PlexMovie.filter(filter, {
     sort: 'title',
     limit: PAGE_SIZE,
