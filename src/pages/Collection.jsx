@@ -47,6 +47,7 @@ export default function Collection() {
   const [seasons, setSeasons] = useState({});
   const [config, setConfig] = useState(null);
   const [plexTotal, setPlexTotal] = useState(0);
+  const [plexCounts, setPlexCounts] = useState({ movies: 0, shows: 0, fourK: 0, vhs: 0 });
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState('all');
@@ -92,9 +93,17 @@ export default function Collection() {
 
     if (cfg?.plex_url) {
       const { rows = [] } = await base44.entities.PlexMovie.aggregate({ query: {}, groupBy: 'kind' });
+      const byKind = rows.reduce((acc, row) => ({ ...acc, [row.kind || 'movie']: row.count || 0 }), {});
+      setPlexCounts({
+        movies: byKind.movie || 0,
+        shows: byKind.show || 0,
+        fourK: byKind['4k'] || 0,
+        vhs: byKind.vhs || 0,
+      });
       setPlexTotal(rows.reduce((sum, row) => sum + (row.count || 0), 0));
     } else {
       setPlexTotal(0);
+      setPlexCounts({ movies: 0, shows: 0, fourK: 0, vhs: 0 });
     }
 
     setPlexTick((tick) => tick + 1);
@@ -305,7 +314,12 @@ export default function Collection() {
       </div>
 
       <div className="mt-6">
-        <StatsRow discs={discs.length} plexTotal={plexTotal} missing={discs.length - inPlex} />
+        <StatsRow
+          discs={discs.length}
+          inPlex={inPlex}
+          missing={discs.length - inPlex}
+          plexCounts={plexCounts}
+        />
       </div>
 
       <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
