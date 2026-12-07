@@ -1,13 +1,16 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import Collection from '@/pages/Collection';
-import Scan from '@/pages/Scan';
-import PlexLibrary from '@/pages/PlexLibrary';
-import History from '@/pages/History';
-import SettingsPage from '@/pages/SettingsPage';
 import { TabActiveContext } from '@/lib/tabActive';
 import { stopAllCameraStreams } from '@/lib/cameraStreams';
+
+// Each tab is its own chunk, so the first screen does not wait for the scanner
+// or the Plex library to download.
+const Collection = lazy(() => import('@/pages/Collection'));
+const Scan = lazy(() => import('@/pages/Scan'));
+const PlexLibrary = lazy(() => import('@/pages/PlexLibrary'));
+const History = lazy(() => import('@/pages/History'));
+const SettingsPage = lazy(() => import('@/pages/SettingsPage'));
 
 const TABS = [
   { path: '/', Component: Collection },
@@ -16,6 +19,12 @@ const TABS = [
   { path: '/history', Component: History },
   { path: '/settings', Component: SettingsPage },
 ];
+
+const Loading = () => (
+  <div className="flex justify-center py-16">
+    <div className="h-8 w-8 animate-spin rounded-full border-4 border-muted border-t-primary" />
+  </div>
+);
 
 // Every tab stays mounted; only the active one is visible, so scroll position
 // and typed input survive switching tabs.
@@ -66,7 +75,9 @@ export default function TabHost() {
             aria-hidden={!isActive}
           >
             <TabActiveContext.Provider value={isActive}>
-              <Component />
+              <Suspense fallback={<Loading />}>
+                <Component />
+              </Suspense>
             </TabActiveContext.Provider>
           </motion.div>
         );

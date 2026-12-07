@@ -5,6 +5,7 @@ import { reselectTab } from '@/lib/tabReset';
 import SyncButton from '@/components/SyncButton';
 import SyncProgressBar from '@/components/SyncProgressBar';
 import useAutoPlexSync from '@/hooks/useAutoPlexSync';
+import { useNativeApp } from '@/lib/nativeApp';
 
 const NAV = [
   { to: '/', label: 'Collection', icon: Library },
@@ -16,6 +17,7 @@ const NAV = [
 
 export default function AppLayout() {
   const { pathname } = useLocation();
+  const native = useNativeApp();
   useAutoPlexSync();
 
   // Tapping the tab you are already on jumps back to the top and clears its state.
@@ -27,7 +29,7 @@ export default function AppLayout() {
   };
 
   return (
-    <div className="app-surface screen-min">
+    <div className={cn('app-surface screen-min', native && 'native-app')}>
       <header className="sticky top-0 z-30 border-b border-border/70 bg-background/85 pt-[env(safe-area-inset-top)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-4 sm:px-5 lg:max-w-7xl">
           <NavLink to="/" className="flex items-baseline gap-3" onClick={(event) => handleTabClick(event, '/')}>

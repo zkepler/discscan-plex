@@ -1,9 +1,7 @@
 import { useState } from 'react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Drawer, DrawerContent, DrawerTitle } from '@/components/ui/drawer';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/use-toast';
-import { useIsMobile } from '@/hooks/use-mobile';
+import DetailSurface from '@/components/native/DetailSurface';
 import { FORMATS } from '@/lib/constants';
 import { addFormatCopies } from '@/lib/discCopies';
 import { hasDiscPoster } from '@/lib/plexImages';
@@ -12,7 +10,6 @@ import { Loader2, Plus } from 'lucide-react';
 
 export default function AddFormatDialog({ discs, onClose, onDone }) {
   const { toast } = useToast();
-  const isMobile = useIsMobile();
   const source = discs.find(hasDiscPoster) || discs[0];
   const owned = discs.map((disc) => disc.format || 'DVD');
   const available = FORMATS.filter((format) => !owned.includes(format));
@@ -58,27 +55,9 @@ export default function AddFormatDialog({ discs, onClose, onDone }) {
     </div>
   );
 
-  if (isMobile) {
-    return (
-      <Drawer open onOpenChange={(open) => (!open ? onClose() : null)}>
-        <DrawerContent className="max-h-[92dvh] rounded-t-2xl border-x-0 border-b-0 border-border bg-card pb-[calc(1rem+env(safe-area-inset-bottom))]">
-          <div className="min-h-0 overflow-y-auto px-5 pb-2">
-            <DrawerTitle className="pt-1 font-display text-2xl font-normal">Add a format</DrawerTitle>
-            <div className="mt-4">{body}</div>
-          </div>
-        </DrawerContent>
-      </Drawer>
-    );
-  }
-
   return (
-    <Dialog open onOpenChange={(open) => (!open ? onClose() : null)}>
-      <DialogContent className="max-w-md">
-        <DialogHeader>
-          <DialogTitle className="font-display text-2xl font-normal">Add a format</DialogTitle>
-        </DialogHeader>
-        {body}
-      </DialogContent>
-    </Dialog>
+    <DetailSurface open title="Add a format" slug="add-format" onClose={onClose} dialogClassName="max-w-md">
+      {body}
+    </DetailSurface>
   );
 }

@@ -4,7 +4,14 @@ import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Download, ScanLine, Search, Upload } from 'lucide-react';
+import { Download, MoreHorizontal, ScanLine, Search, Upload } from 'lucide-react';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { useIsMobile } from '@/hooks/use-mobile';
+import { useNativeApp } from '@/lib/nativeApp';
 import StatsRow from '@/components/collection/StatsRow';
 import DiscCard from '@/components/collection/DiscCard';
 import DiscDialog from '@/components/collection/DiscDialog';
@@ -282,7 +289,46 @@ export default function Collection() {
 
   const busy = loading || plex.loading;
 
+  const native = useNativeApp();
+  const isMobile = useIsMobile();
+
+  // In the store app the maintenance tools fold into one menu on a phone.
+  const compactTools = native && isMobile;
+
   const showMore = () => setVisible((count) => count + PAGE_SIZE);
+
+  const libraryTools = (
+    <>
+      <FixTitlesButton
+        config={config}
+        discs={discs}
+        onDone={refresh}
+        disabled={loading || discs.length === 0}
+      />
+      <PullPostersButton
+        config={config}
+        onDone={refresh}
+        disabled={loading || discs.length === 0}
+      />
+      <PullMetadataButton
+        config={config}
+        onDone={refresh}
+        disabled={loading || discs.length === 0}
+      />
+      <Button variant="outline" onClick={() => setImporting(true)} disabled={loading}>
+        <Upload className="mr-2 h-4 w-4" />
+        Import CSV
+      </Button>
+      <Button
+        variant="outline"
+        onClick={() => setSharing(true)}
+        disabled={loading || (discs.length === 0 && plexTotal === 0)}
+      >
+        <Download className="mr-2 h-4 w-4" />
+        Download CSV
+      </Button>
+    </>
+  );
 
   return (
     <div>
@@ -294,34 +340,20 @@ export default function Collection() {
           <h1 className="mt-2 font-display text-4xl leading-none text-foreground sm:text-5xl">The Collection</h1>
         </div>
         <div className="flex flex-wrap items-center justify-end gap-2">
-          <FixTitlesButton
-            config={config}
-            discs={discs}
-            onDone={refresh}
-            disabled={loading || discs.length === 0}
-          />
-          <PullPostersButton
-            config={config}
-            onDone={refresh}
-            disabled={loading || discs.length === 0}
-          />
-          <PullMetadataButton
-            config={config}
-            onDone={refresh}
-            disabled={loading || discs.length === 0}
-          />
-          <Button variant="outline" onClick={() => setImporting(true)} disabled={loading}>
-            <Upload className="mr-2 h-4 w-4" />
-            Import CSV
-          </Button>
-          <Button
-            variant="outline"
-            onClick={() => setSharing(true)}
-            disabled={loading || (discs.length === 0 && plexTotal === 0)}
-          >
-            <Download className="mr-2 h-4 w-4" />
-            Download CSV
-          </Button>
+          {compactTools ? (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" size="icon" aria-label="Library tools">
+                  <MoreHorizontal className="h-4 w-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-64 space-y-2 p-2">
+                {libraryTools}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : (
+            libraryTools
+          )}
           <Button asChild>
             <Link to="/scan">
               <ScanLine className="mr-2 h-4 w-4" />

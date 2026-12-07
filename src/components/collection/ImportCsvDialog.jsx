@@ -1,14 +1,8 @@
 import { useRef, useState } from 'react';
 import { FileSpreadsheet, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
+import { DialogFooter } from '@/components/ui/dialog';
+import DetailSurface from '@/components/native/DetailSurface';
 import { parseInventoryCsv, importInventory } from '@/lib/csvImport';
 import { clearSyncProgress, reportSyncProgress } from '@/lib/syncProgress';
 
@@ -65,15 +59,17 @@ export default function ImportCsvDialog({ open, onOpenChange, onDone }) {
   };
 
   return (
-    <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="max-w-md">
-        <DialogHeader>
-          <DialogTitle className="font-display text-xl">Import a CSV</DialogTitle>
-          <DialogDescription>
-            Rows are matched to a disc by barcode, then by title and year. Matching discs are updated, new titles are
-            added.
-          </DialogDescription>
-        </DialogHeader>
+    <DetailSurface
+      open={open}
+      title="Import a CSV"
+      slug="import-csv"
+      onClose={() => handleOpenChange(false)}
+      dialogClassName="max-w-md"
+    >
+        <p className="text-sm text-muted-foreground">
+          Rows are matched to a disc by barcode, then by title and year. Matching discs are updated, new titles are
+          added.
+        </p>
 
         {result ? (
           <div className="space-y-1 text-sm">
@@ -118,7 +114,6 @@ export default function ImportCsvDialog({ open, onOpenChange, onDone }) {
             </>
           )}
         </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    </DetailSurface>
   );
 }

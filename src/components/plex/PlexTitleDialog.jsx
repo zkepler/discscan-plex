@@ -1,8 +1,6 @@
 import { useEffect, useState } from 'react';
 import { base44 } from '@/api/base44Client';
-import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
-import { Drawer, DrawerContent, DrawerTitle } from '@/components/ui/drawer';
-import { useIsMobile } from '@/hooks/use-mobile';
+import DetailSurface from '@/components/native/DetailSurface';
 import { posterUrl } from '@/lib/plex';
 import { kindStyle, seasonsLabel } from '@/lib/mediaStyles';
 import { Loader2 } from 'lucide-react';
@@ -32,7 +30,6 @@ function detailRows(metadata) {
 }
 
 export default function PlexTitleDialog({ movie, config, onClose }) {
-  const isMobile = useIsMobile();
   const [shown, setShown] = useState(null);
   const [metadata, setMetadata] = useState(null);
   const [state, setState] = useState('idle');
@@ -154,29 +151,9 @@ export default function PlexTitleDialog({ movie, config, onClose }) {
     </div>
   );
 
-  if (isMobile) {
-    return (
-      <Drawer open={!!movie} onOpenChange={(open) => (!open ? onClose() : null)}>
-        <DrawerContent className="max-h-[92dvh] rounded-t-2xl border-x-0 border-b-0 border-border bg-card pb-[calc(1rem+env(safe-area-inset-bottom))]">
-          <div className="min-h-0 overflow-y-auto px-5 pb-2">
-            <DrawerTitle className="pt-1 pr-2 font-display text-2xl font-normal leading-tight">
-              {shown.title}
-            </DrawerTitle>
-            <div className="mt-4">{body}</div>
-          </div>
-        </DrawerContent>
-      </Drawer>
-    );
-  }
-
   return (
-    <Dialog open={!!movie} onOpenChange={(open) => (!open ? onClose() : null)}>
-      <DialogContent className="max-h-[90vh] max-w-lg overflow-y-auto">
-        <DialogTitle className="pr-6 font-display text-2xl font-normal leading-tight">
-          {shown.title}
-        </DialogTitle>
-        {body}
-      </DialogContent>
-    </Dialog>
+    <DetailSurface open={!!movie} title={shown.title} slug="plex-title" onClose={onClose}>
+      {body}
+    </DetailSurface>
   );
 }

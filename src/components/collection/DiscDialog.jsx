@@ -1,9 +1,7 @@
 import { useEffect, useState } from 'react';
 import { base44 } from '@/api/base44Client';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Drawer, DrawerContent, DrawerTitle } from '@/components/ui/drawer';
 import { useToast } from '@/components/ui/use-toast';
-import { useIsMobile } from '@/hooks/use-mobile';
+import DetailSurface from '@/components/native/DetailSurface';
 import { emitDisc } from '@/lib/discEvents';
 import { pullPostersForDiscs } from '@/lib/plexPosters';
 import { addFormatCopies } from '@/lib/discCopies';
@@ -22,7 +20,6 @@ export default function DiscDialog({
   onPlex,
 }) {
   const { toast } = useToast();
-  const isMobile = useIsMobile();
   const [form, setForm] = useState(null);
   const [lastDisc, setLastDisc] = useState(null);
   const [confirming, setConfirming] = useState(false);
@@ -159,31 +156,9 @@ export default function DiscDialog({
     </div>
   );
 
-  if (isMobile) {
-    return (
-      <Drawer open={!!disc} onOpenChange={(open) => (!open ? onClose() : null)}>
-        <DrawerContent className="max-h-[92dvh] rounded-t-2xl border-x-0 border-b-0 border-border bg-card pb-[calc(1rem+env(safe-area-inset-bottom))]">
-          <div className="min-h-0 overflow-y-auto px-5 pb-2">
-            <DrawerTitle className="pt-1 font-display text-2xl font-normal">
-              {show?.title || 'Disc details'}
-            </DrawerTitle>
-            <div className="mt-4">{body}</div>
-          </div>
-        </DrawerContent>
-      </Drawer>
-    );
-  }
-
   return (
-    <Dialog open={!!disc} onOpenChange={(open) => (!open ? onClose() : null)}>
-      <DialogContent className="max-h-[90vh] max-w-lg overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle className="font-display text-2xl font-normal">
-            {show?.title || 'Disc details'}
-          </DialogTitle>
-        </DialogHeader>
-        {body}
-      </DialogContent>
-    </Dialog>
+    <DetailSurface open={!!disc} title={show?.title || 'Disc details'} slug="disc" onClose={onClose}>
+      {body}
+    </DetailSurface>
   );
 }

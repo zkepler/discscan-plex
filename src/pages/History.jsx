@@ -7,6 +7,8 @@ import AddedRow from '@/components/history/AddedRow';
 import { loadConfig } from '@/lib/appSettings';
 import { buildRecentCsv, downloadCsv } from '@/lib/csvExport';
 import { subscribeSync } from '@/lib/syncEvents';
+import PullIndicator from '@/components/PullIndicator';
+import { usePullToRefresh } from '@/hooks/usePullToRefresh';
 import { Download, History as HistoryIcon } from 'lucide-react';
 
 const PAGE_SIZE = 25;
@@ -57,6 +59,8 @@ export default function History() {
     setHasMore(items.length === next);
   };
 
+  const { pull, refreshing, threshold } = usePullToRefresh(load, { disabled: loading });
+
   if (loading) {
     return (
       <div>
@@ -87,6 +91,8 @@ export default function History() {
 
   return (
     <div>
+      <PullIndicator pull={pull} refreshing={refreshing} threshold={threshold} />
+
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-xs uppercase tracking-[0.28em] text-muted-foreground">Straight from your server</p>

@@ -1,14 +1,8 @@
 import { useMemo } from 'react';
 import { Copy, Download } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
+import { DialogFooter } from '@/components/ui/dialog';
+import DetailSurface from '@/components/native/DetailSurface';
 import { useToast } from '@/components/ui/use-toast';
 import { buildCollectionCsv, downloadCsv } from '@/lib/csvExport';
 
@@ -34,18 +28,20 @@ export default function ShareDialog({ open, onOpenChange, discs }) {
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[94vh] min-h-[84vh] overflow-y-auto sm:max-w-5xl">
-        <DialogHeader>
-          <DialogTitle className="font-display text-2xl">Share the collection</DialogTitle>
-          <DialogDescription>
-            Download a CSV of your shelf and open it in any spreadsheet.
-          </DialogDescription>
-        </DialogHeader>
+    <DetailSurface
+      open={open}
+      title="Share the collection"
+      slug="share"
+      onClose={() => onOpenChange(false)}
+      dialogClassName="max-h-[94vh] min-h-[84vh] overflow-y-auto sm:max-w-5xl"
+    >
+        <p className="text-sm text-muted-foreground">
+          Download a CSV of your shelf and open it in any spreadsheet.
+        </p>
 
         <div className="space-y-1.5">
           <p className="text-sm font-medium text-foreground">{fileName}</p>
-          <pre className="max-h-[64vh] min-h-[56vh] overflow-auto whitespace-pre rounded-lg border border-border bg-secondary/40 p-3 font-mono text-xs leading-relaxed text-muted-foreground">
+          <pre className="share-preview max-h-[64vh] min-h-[56vh] overflow-auto whitespace-pre rounded-lg border border-border bg-secondary/40 p-3 font-mono text-xs leading-relaxed text-muted-foreground">
             {csv}
           </pre>
         </div>
@@ -60,7 +56,6 @@ export default function ShareDialog({ open, onOpenChange, discs }) {
             Download CSV
           </Button>
         </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    </DetailSurface>
   );
 }
