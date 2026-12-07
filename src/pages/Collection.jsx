@@ -9,7 +9,7 @@ import StatsRow from '@/components/collection/StatsRow';
 import DiscCard from '@/components/collection/DiscCard';
 import DiscDialog from '@/components/collection/DiscDialog';
 import AddFormatDialog from '@/components/collection/AddFormatDialog';
-import PlexPreview from '@/components/collection/PlexPreview';
+import PlexShelf from '@/components/collection/PlexShelf';
 import ShareDialog from '@/components/collection/ShareDialog';
 import FixTitlesButton from '@/components/collection/FixTitlesButton';
 import PullPostersButton from '@/components/collection/PullPostersButton';
@@ -41,7 +41,6 @@ export default function Collection() {
   const [config, setConfig] = useState(null);
   const [plexTotal, setPlexTotal] = useState(0);
   const [plexCounts, setPlexCounts] = useState({ movies: 0, shows: 0, fourK: 0, vhs: 0 });
-  const [plexOnly, setPlexOnly] = useState([]);
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState('all');
@@ -92,19 +91,9 @@ export default function Collection() {
         vhs: byKind.vhs || 0,
       });
       setPlexTotal(rows.reduce((sum, row) => sum + (row.count || 0), 0));
-      const owned = shelf
-        .map((disc) => disc.plex_rating_key)
-        .filter(Boolean)
-        .slice(0, 200);
-      const page = await base44.entities.PlexMovie.filter(
-        owned.length ? { rating_key: { $nin: owned } } : {},
-        { sort: 'title', limit: 6 }
-      );
-      setPlexOnly(page.items || []);
     } else {
       setPlexTotal(0);
       setPlexCounts({ movies: 0, shows: 0, fourK: 0, vhs: 0 });
-      setPlexOnly([]);
     }
 
     setLoading(false);
@@ -134,6 +123,12 @@ export default function Collection() {
   );
 
   const inPlex = discs.filter((disc) => disc.plex_rating_key).length;
+
+  // Keys already on the shelf, so the Plex list below only shows what is missing.
+  const ownedKeys = useMemo(
+    () => [...new Set(discs.map((disc) => disc.plex_rating_key).filter(Boolean))],
+    [discs]
+  );
 
   const { pull, refreshing, threshold } = usePullToRefresh(refresh, { disabled: loading });
 
@@ -364,7 +359,9 @@ export default function Collection() {
         </>
       )}
 
-      {!loading ? <PlexPreview items={plexOnly} config={config} plexTotal={plexTotal} /> : null}
+      {!loading ? (
+        <PlexShelf config={config} ownedKeys={ownedKeys} plexTotal={plexTotal} />
+      ) : null}
 
       <DiscDialog
         disc={selected}
