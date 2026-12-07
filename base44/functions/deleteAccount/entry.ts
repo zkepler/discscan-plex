@@ -11,9 +11,14 @@ export default async function (req: Request): Promise<Response> {
       return Response.json({ error: 'Deletion was not confirmed' }, { status: 400 });
     }
 
+    // Everything the account owns goes with it: the shelf, the Plex server
+    // credentials and the synced Plex library (including watch-progress fields).
+    // Poster artwork was uploaded to public storage, which the platform has no
+    // delete call for, so those files are the one thing left behind.
     await Promise.allSettled([
       base44.asServiceRole.entities.Disc.deleteMany({ created_by_id: user.id }),
       base44.asServiceRole.entities.PlexConfig.deleteMany({ created_by_id: user.id }),
+      base44.asServiceRole.entities.PlexMovie.deleteMany({ created_by_id: user.id }),
     ]);
 
     try {
