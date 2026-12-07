@@ -2,7 +2,7 @@ import { posterUrl } from '@/lib/plex';
 import { kindStyle, seasonsLabel } from '@/lib/mediaStyles';
 
 // A title Plex holds that has no physical copy on the shelf yet.
-export default function PlexCard({ movie, config, onOpen }) {
+export default function PlexCard({ movie, config, onOpen, onEdit }) {
   const poster = movie.thumb ? posterUrl(config, movie.thumb, 300) : '';
 
   return (
@@ -50,13 +50,25 @@ export default function PlexCard({ movie, config, onOpen }) {
 
       <div className="mt-2 flex items-center justify-between gap-2 rounded-md border border-dashed border-border px-2 py-1">
         <span className="text-xs uppercase tracking-[0.12em] text-orange-400">Plex only</span>
-        <button
-          type="button"
-          onClick={() => onOpen(movie)}
-          className="text-xs uppercase tracking-[0.12em] text-muted-foreground transition-colors hover:text-primary"
-        >
-          Details
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => onOpen(movie)}
+            className="text-xs uppercase tracking-[0.12em] text-muted-foreground transition-colors hover:text-primary"
+          >
+            Details
+          </button>
+          {onEdit ? (
+            <button
+              type="button"
+              onClick={() => onEdit(movie)}
+              aria-label={`Edit ${movie.title}`}
+              className="text-xs uppercase tracking-[0.12em] text-muted-foreground transition-colors hover:text-primary"
+            >
+              Edit
+            </button>
+          ) : null}
+        </div>
       </div>
     </div>
   );

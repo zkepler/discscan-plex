@@ -11,6 +11,7 @@ import DiscDialog from '@/components/collection/DiscDialog';
 import AddFormatDialog from '@/components/collection/AddFormatDialog';
 import PlexCard from '@/components/collection/PlexCard';
 import PlexTitleDialog from '@/components/plex/PlexTitleDialog';
+import PlexAddDialog from '@/components/collection/PlexAddDialog';
 import usePlexTitles from '@/hooks/usePlexTitles';
 import ShareDialog from '@/components/collection/ShareDialog';
 import FixTitlesButton from '@/components/collection/FixTitlesButton';
@@ -59,6 +60,7 @@ export default function Collection() {
   const [addingFormats, setAddingFormats] = useState(null);
   const [showAnchor, setShowAnchor] = useState(null);
   const [plexSelected, setPlexSelected] = useState(null);
+  const [plexAdding, setPlexAdding] = useState(null);
   const [plexTick, setPlexTick] = useState(0);
   const navigate = useNavigate();
   const plex = usePlexTitles(!!config?.plex_url, plexTick);
@@ -416,7 +418,13 @@ export default function Collection() {
                   onEditMeta={(disc) => openDisc(disc, true)}
                 />
               ) : (
-                <PlexCard key={card.key} movie={card.movie} config={config} onOpen={setPlexSelected} />
+                <PlexCard
+                  key={card.key}
+                  movie={card.movie}
+                  config={config}
+                  onOpen={setPlexSelected}
+                  onEdit={setPlexAdding}
+                />
               )
             )}
           </div>
@@ -431,6 +439,8 @@ export default function Collection() {
       )}
 
       <PlexTitleDialog movie={plexSelected} config={config} onClose={() => setPlexSelected(null)} />
+
+      <PlexAddDialog movie={plexAdding} onClose={() => setPlexAdding(null)} onDone={refresh} />
 
       <DiscDialog
         disc={selected}
